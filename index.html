@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Apply saved theme before first paint to avoid flash -->
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('dashboard_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) { /* localStorage unavailable — default light stays */ }
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ========================================================
+       TOP BAR — Theme toggle
+  ======================================================== -->
+  <header class="top-bar" role="banner">
+    <span class="app-title">Life Dashboard</span>
+
+    <button
+      id="theme-toggle"
+      class="btn btn--icon"
+      type="button"
+      aria-label="Switch to dark mode"
+      title="Toggle light / dark mode"
+    >
+      <!-- Sun icon (shown in dark mode to switch back to light) -->
+      <svg class="icon icon--sun" aria-hidden="true" focusable="false"
+           viewBox="0 0 24 24" width="20" height="20">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1"  x2="12" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22"  x2="5.64" y2="5.64"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3"  y2="12"/>
+        <line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+        <line x1="18.36" y1="5.64"  x2="19.78" y2="4.22"/>
+      </svg>
+      <!-- Moon icon (shown in light mode to switch to dark) -->
+      <svg class="icon icon--moon" aria-hidden="true" focusable="false"
+           viewBox="0 0 24 24" width="20" height="20">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ========================================================
+       GLOBAL NOTIFICATION BANNER
+       Used for Storage errors, timer completion alerts, etc.
+  ======================================================== -->
+  <div
+    id="global-notification"
+    class="notification"
+    role="alert"
+    aria-live="assertive"
+    aria-atomic="true"
+    hidden
+  >
+    <span id="global-notification-text"></span>
+    <button
+      id="global-notification-close"
+      class="btn btn--icon notification__close"
+      type="button"
+      aria-label="Dismiss notification"
+    >&#x2715;</button>
+  </div>
+
+  <!-- ========================================================
+       MAIN DASHBOARD GRID
+  ======================================================== -->
+  <main class="dashboard" id="main-content">
+
+    <!-- ======================================================
+         WIDGET 1 — GREETING
+    ====================================================== -->
+    <section
+      class="widget widget--greeting"
+      id="greeting-widget"
+      aria-labelledby="greeting-heading"
+    >
+      <!-- Live clock & date -->
+      <p id="greeting-time" class="greeting__time" aria-live="polite" aria-atomic="true">
+        00:00:00
+      </p>
+      <p id="greeting-date" class="greeting__date">
+        Loading…
+      </p>
+
+      <!-- Greeting message -->
+      <h1 id="greeting-heading" class="greeting__message">
+        <!-- e.g. "Good Morning, Alice!" — written by JS -->
+        <span id="greeting-prefix">Good Morning</span>,&nbsp;<span id="greeting-name">there</span>!
+      </h1>
+
+      <!-- Name personalisation form -->
+      <form
+        id="name-form"
+        class="name-form"
+        novalidate
+        aria-label="Set your display name"
+      >
+        <label for="name-input" class="sr-only">Your name</label>
+        <input
+          type="text"
+          id="name-input"
+          class="input"
+          placeholder="Enter your name…"
+          maxlength="50"
+          autocomplete="name"
+          aria-describedby="name-hint"
+        />
+        <button type="submit" class="btn btn--primary">Save Name</button>
+      </form>
+      <p id="name-hint" class="field-hint">Max 50 characters. Leave blank to keep current name.</p>
+    </section>
+
+    <!-- ======================================================
+         WIDGET 2 — FOCUS TIMER (Pomodoro)
+    ====================================================== -->
+    <section
+      class="widget widget--timer"
+      id="timer-widget"
+      aria-labelledby="timer-heading"
+    >
+      <h2 id="timer-heading" class="widget__title">Focus Timer</h2>
+
+      <!-- Countdown display -->
+      <div
+        id="timer-display"
+        class="timer__display"
+        role="timer"
+        aria-live="off"
+        aria-label="Remaining time"
+      >
+        25:00
+      </div>
+
+      <!-- Timer controls -->
+      <div class="timer__controls" role="group" aria-label="Timer controls">
+        <button
+          id="timer-start"
+          class="btn btn--primary"
+          type="button"
+          aria-label="Start timer"
+        >Start</button>
+
+        <button
+          id="timer-stop"
+          class="btn btn--secondary"
+          type="button"
+          aria-label="Stop timer"
+          disabled
+        >Stop</button>
+
+        <button
+          id="timer-reset"
+          class="btn btn--ghost"
+          type="button"
+          aria-label="Reset timer"
+        >Reset</button>
+      </div>
+
+      <!-- Custom duration form -->
+      <form
+        id="duration-form"
+        class="duration-form"
+        novalidate
+        aria-label="Set custom timer duration"
+      >
+        <label for="duration-input" class="field-label">
+          Custom duration (1–180 min)
+        </label>
+        <div class="duration-form__row">
+          <input
+            type="number"
+            id="duration-input"
+            class="input input--short"
+            min="1"
+            max="180"
+            step="1"
+            placeholder="25"
+            aria-describedby="duration-error"
+          />
+          <button type="submit" class="btn btn--primary">Set</button>
+        </div>
+        <p
+          id="duration-error"
+          class="field-error"
+          role="alert"
+          aria-live="polite"
+          hidden
+        ></p>
+      </form>
+
+      <!-- Session-ended notification (in-widget banner) -->
+      <div
+        id="timer-notification"
+        class="timer__notification"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <strong>&#x1F3AF; Session complete!</strong> Time to take a break.
+        <button
+          id="timer-notification-close"
+          class="btn btn--icon timer__notification-close"
+          type="button"
+          aria-label="Dismiss session notification"
+        >&#x2715;</button>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         WIDGET 3 — TO-DO LIST
+    ====================================================== -->
+    <section
+      class="widget widget--todo"
+      id="todo-widget"
+      aria-labelledby="todo-heading"
+    >
+      <h2 id="todo-heading" class="widget__title">To-Do List</h2>
+
+      <!-- Add task form -->
+      <form
+        id="todo-form"
+        class="todo-form"
+        novalidate
+        aria-label="Add a new task"
+      >
+        <label for="todo-input" class="sr-only">New task</label>
+        <div class="todo-form__row">
+          <input
+            type="text"
+            id="todo-input"
+            class="input"
+            placeholder="Add a new task…"
+            maxlength="200"
+            aria-describedby="todo-error"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn--primary" aria-label="Add task">Add</button>
+        </div>
+        <p
+          id="todo-error"
+          class="field-error"
+          role="alert"
+          aria-live="polite"
+          hidden
+        ></p>
+      </form>
+
+      <!-- Sort control -->
+      <div class="todo-sort" role="group" aria-label="Sort tasks">
+        <label for="todo-sort-select" class="field-label">Sort by:</label>
+        <select
+          id="todo-sort-select"
+          class="select"
+          aria-label="Sort tasks by"
+        >
+          <option value="status" selected>Status (pending first)</option>
+          <option value="alpha">Alphabetical (A–Z)</option>
+        </select>
+      </div>
+
+      <!-- Task list -->
+      <ul
+        id="todo-list"
+        class="todo-list"
+        aria-label="Task list"
+        aria-live="polite"
+        aria-relevant="additions removals"
+      >
+        <!-- Tasks injected by JS.
+             Empty-state message is also injected by JS when list is empty. -->
+      </ul>
+    </section>
+
+    <!-- ======================================================
+         WIDGET 4 — QUICK LINKS
+    ====================================================== -->
+    <section
+      class="widget widget--links"
+      id="links-widget"
+      aria-labelledby="links-heading"
+    >
+      <h2 id="links-heading" class="widget__title">Quick Links</h2>
+
+      <!-- Add link form -->
+      <form
+        id="links-form"
+        class="links-form"
+        novalidate
+        aria-label="Add a quick link"
+      >
+        <div class="links-form__fields">
+          <label for="link-label-input" class="sr-only">Link label</label>
+          <input
+            type="text"
+            id="link-label-input"
+            class="input"
+            placeholder="Label (e.g. GitHub)"
+            maxlength="60"
+            aria-describedby="links-error"
+            autocomplete="off"
+          />
+
+          <label for="link-url-input" class="sr-only">Link URL</label>
+          <input
+            type="url"
+            id="link-url-input"
+            class="input"
+            placeholder="URL (https://…)"
+            aria-describedby="links-error"
+            autocomplete="url"
+          />
+        </div>
+
+        <button type="submit" class="btn btn--primary">Add Link</button>
+
+        <p
+          id="links-error"
+          class="field-error"
+          role="alert"
+          aria-live="polite"
+          hidden
+        ></p>
+      </form>
+
+      <!-- Quick links grid -->
+      <div
+        id="links-list"
+        class="links-list"
+        aria-label="Quick links"
+        aria-live="polite"
+        aria-relevant="additions removals"
+      >
+        <!-- Link buttons injected by JS.
+             Empty-state message is also injected by JS when list is empty. -->
+      </div>
+    </section>
+
+  </main><!-- /.dashboard -->
+
+  <script src="js/script.js"></script>
+</body>
+</html>
